@@ -1,0 +1,34 @@
+# Secrets
+.env
+*.p8
+*.pem
+profiles.yml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Airflow
+airflow/logs/
+
+# Data files
+data/
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
