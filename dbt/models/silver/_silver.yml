@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: stg_nyc311__service_requests
+    description: Latest known version of each 311 service request, one row per request
+    columns:
+      - name: request_id
+        description: Unique key assigned by NYC 311
+        data_tests:
+          - unique
+          - not_null
+      - name: created_at
+        description: When the request was opened, in New York local time
+        data_tests:
+          - not_null
+      - name: status
+        data_tests:
+          - not_null
+      - name: source_updated_at
+        description: When the source system last changed the record
+        data_tests:
+          - not_null
+
+  - name: stg_weather__daily_weather
+    description: Daily weather per borough, one row per borough per day
+    columns:
+      - name: weather_id
+        description: Borough and date combined
+        data_tests:
+          - unique
+          - not_null
+      - name: borough
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['MANHATTAN', 'BROOKLYN', 'QUEENS', 'BRONX', 'STATEN ISLAND']
+      - name: temperature_mean_c
+        data_tests:
+          - not_null
