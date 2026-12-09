@@ -11,6 +11,18 @@ nyc311:
       database: ANALYTICS_DEV
       schema: SILVER
       threads: 4
+
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ORGANIZATION') }}-{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: TRANSFORMER
+      warehouse: TRANSFORMING_WH
+      database: ANALYTICS_DEV
+      schema: "{{ env_var('DBT_CI_SCHEMA', 'CI') }}"
+      threads: 4
+
     prod:
       type: snowflake
       account: "{{ env_var('SNOWFLAKE_ORGANIZATION') }}-{{ env_var('SNOWFLAKE_ACCOUNT') }}"
