@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: nyc311
+    description: 311 service requests landed from the NYC Open Data API
+    database: RAW
+    schema: NYC311
+    tables:
+      - name: service_requests
+        description: One row per API record per load; a request appears once for every batch it changed in
+
+  - name: weather
+    description: Daily weather by borough landed from the Open-Meteo API
+    database: RAW
+    schema: WEATHER
+    tables:
+      - name: daily_weather
+        description: One row per borough per day per load
