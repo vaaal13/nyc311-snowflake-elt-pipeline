@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DBT_FUSION_VERSION: "2.0.17"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform format
+        run: terraform fmt -check -recursive terraform
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python lint
+        run: |
+          pip install ruff
+          ruff check ingestion airflow/dags
+
+  dbt:
+    name: dbt build
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ORGANIZATION: ${{ secrets.SNOWFLAKE_ORGANIZATION }}
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: PIPELINE_SVC
+      SNOWFLAKE_PRIVATE_KEY_PATH: ${{ github.workspace }}/pipeline_key.p8
+      DBT_CI_SCHEMA: PR_${{ github.event.pull_request.number }}
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dbt Fusion
+        run: |
+          curl -fsSL "https://public.cdn.getdbt.com/fs/cli/fs-v${DBT_FUSION_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin
+          dbt --version
+
+      - name: Write private key
+        run: |
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+          chmod 600 "$SNOWFLAKE_PRIVATE_KEY_PATH"
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+      - name: Build and test in an isolated schema
+        run: dbt build --target ci
+
+      - name: Drop the pull request schemas
+        if: always()
+        run: dbt run-operation drop_ci_schemas --target ci
