@@ -19,3 +19,8 @@ variable "snowflake_private_key_path" {
   type        = string
   default     = "~/.snowflake-keys/tf_key.p8"
 }
+variable "pipeline_public_key_path" {
+  description = "Path to the pipeline service user's public key file"
+  type        = string
+  default     = "~/.snowflake-keys/pipeline_key.pub"
+}
