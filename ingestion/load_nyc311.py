@@ -16,20 +16,18 @@ import json
 import logging
 import os
 import tempfile
-import time
 from datetime import date, timedelta
 from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
 
+from http_utils import get_json
 from snowflake_utils import ensure_raw_table, get_connection, replace_batch
 
 API_URL = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
 TABLE = "RAW.NYC311.SERVICE_REQUESTS"
 PAGE_SIZE = 25_000
-MAX_ATTEMPTS = 8
-TIMEOUT_SECONDS = 180
 
 log = logging.getLogger("load_nyc311")
 
@@ -42,7 +40,7 @@ def build_filter(mode, day):
 
 
 def fetch_page(session, where, offset):
-    """Fetch one page, retrying throttled or failed calls with backoff."""
+    """Fetch one page of records, ordered by row id so paging is stable."""
     params = {
         "$select": ":*, *",
         "$where": where,
@@ -50,22 +48,7 @@ def fetch_page(session, where, offset):
         "$limit": PAGE_SIZE,
         "$offset": offset,
     }
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        try:
-            response = session.get(API_URL, params=params, timeout=TIMEOUT_SECONDS)
-            if response.status_code == 200:
-                return response.json()
-            if response.status_code not in (429, 500, 502, 503, 504):
-                response.raise_for_status()
-            reason = f"HTTP {response.status_code}"
-        except (requests.ConnectionError, requests.Timeout) as exc:
-            reason = type(exc).__name__
-
-        if attempt == MAX_ATTEMPTS:
-            raise RuntimeError(f"API still failing after {MAX_ATTEMPTS} attempts ({reason})")
-        wait = min(2**attempt, 60)
-        log.warning("%s on attempt %s, retrying in %ss", reason, attempt, wait)
-        time.sleep(wait)
+    return get_json(session, API_URL, params)
 
 
 def extract_day(session, mode, day, out_dir):
