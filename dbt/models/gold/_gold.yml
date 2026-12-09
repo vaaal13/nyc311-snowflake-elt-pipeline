@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension, one row per day from 2020 through 2030
+    columns:
+      - name: date_day
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_agency
+    description: City agencies that handle 311 requests
+    columns:
+      - name: agency_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_complaint
+    description: Complaint type and descriptor combinations
+    columns:
+      - name: complaint_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_location
+    description: Borough and ZIP code combinations
+    columns:
+      - name: location_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_service_requests
+    description: One row per 311 service request with its current status and resolution time
+    columns:
+      - name: request_id
+        data_tests:
+          - unique
+          - not_null
+      - name: agency_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_agency')
+                field: agency_key
+      - name: complaint_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_complaint')
+                field: complaint_key
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: created_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+
+  - name: agg_daily_borough_requests
+    description: Daily request volumes and resolution times per borough, joined to that day's weather
+    columns:
+      - name: daily_borough_id
+        data_tests:
+          - unique
+          - not_null
